@@ -23,7 +23,13 @@ back whenever something else changes it.
 - A change is answered after about 150 ms. An app that keeps changing the
   level is answered at most once a second, with one line in the shell log.
 
-Requires Omarchy 4.
+Requires Omarchy 4.5 or later, on a horizontal or vertical bar.
+
+## Dependencies
+
+None to install. It uses what Omarchy already ships: Quickshell's PipeWire
+service for the level, and, for a virtual input only, Omarchy's own `wpctl`
+and `pactl` reader. It makes no network requests.
 
 ## Install
 
