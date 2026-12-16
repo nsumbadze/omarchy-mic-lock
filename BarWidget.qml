@@ -54,8 +54,11 @@ BarWidget {
   Component.onDestruction: if (viewing && svc) svc.removeViewer()
 
   visible: hasDevice
-  implicitWidth: button.implicitWidth
-  implicitHeight: button.implicitHeight
+  // One icon slot along the bar, the bar's thickness across it: a horizontal
+  // bar is barSize tall, a vertical (left or right) bar barSize wide. The
+  // widget never grows, so it has no use for fixedEdge.
+  implicitWidth: root.vertical ? root.barSize : button.implicitWidth
+  implicitHeight: root.vertical ? button.implicitHeight : root.barSize
 
   Commons.Translations { id: tr; directory: Qt.resolvedUrl("i18n") }
 
@@ -67,7 +70,7 @@ BarWidget {
     wrapMode: Text.Wrap
   }
 
-  WidgetButton {
+  BarIconButton {
     id: button
     anchors.fill: parent
     bar: root.bar
@@ -79,18 +82,20 @@ BarWidget {
     onWheelMoved: function(delta) { if (root.svc) root.svc.scroll(delta) }
   }
 
-  // The lock mark, small, at the glyph's lower corner.
+  // The lock mark, small, at the glyph's lower corner. Sized and placed from
+  // the bar's icon size, so it stays inside the icon slot on a horizontal bar
+  // and inside the bar's width on a vertical one.
   Text {
+    readonly property real icon: Style.bar.iconSize
     textFormat: Text.PlainText
     visible: root.locked
     text: "\u{F033E}"
     color: root.bar ? root.bar.barForeground : Commons.Color.foreground
     font.family: root.bar ? root.bar.fontFamily : Style.font.family
-    font.pixelSize: Math.max(7, Math.round(Style.font.body * 0.62))
-    anchors.horizontalCenter: parent.horizontalCenter
-    anchors.horizontalCenterOffset: Math.round(Style.font.body * 0.5) * (LayoutMirroring.enabled ? -1 : 1)
-    anchors.verticalCenter: parent.verticalCenter
-    anchors.verticalCenterOffset: Math.round(Style.font.body * 0.42)
+    font.pixelSize: Math.max(7, Math.round(icon * 0.6))
+    anchors.centerIn: button
+    anchors.horizontalCenterOffset: Math.round(icon * 0.45) * (LayoutMirroring.enabled ? -1 : 1)
+    anchors.verticalCenterOffset: Math.round(icon * 0.4)
   }
 
   PopupCard {
