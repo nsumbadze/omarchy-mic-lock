@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "io.github.nsumbadze.mic-lock",
   "name": "Mic Lock",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "author": "nsumbadze",
   "license": "MIT",
   "description": "Pins the microphone input level per device and puts it back when an app's automatic gain control changes it.",
