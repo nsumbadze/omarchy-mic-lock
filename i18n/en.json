@@ -1,0 +1,15 @@
+{
+  "tooltip.locked": "Mic Lock: locked at %1%",
+  "tooltip.unlocked": "Mic Lock: not locked",
+  "popup.title": "Mic Lock",
+  "popup.noDevice": "No input device",
+  "popup.percent": "%1%",
+  "popup.lock": "Lock",
+  "popup.lockedHint": "Locked: change the level here",
+  "popup.unlockedHint": "Keep this input at its current level",
+  "popup.ownControls": "Changes from other apps, and from Omarchy's own microphone widget and audio panel, are put back.",
+  "popup.restored": { "one": "Put back %1 time today", "other": "Put back %1 times today" },
+  "popup.brokenFile": "%1 can't be read. It is left alone and nothing is saved until it is fixed or removed.",
+  "notify.title": "Mic Lock",
+  "notify.brokenFile": "%1 can't be read. It is left alone and nothing is saved until it is fixed or removed."
+}
