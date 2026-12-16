@@ -1,5 +1,7 @@
 # Mic Lock
 
+![Mic Lock](preview.png)
+
 An Omarchy shell plugin that keeps your microphone input level where you set
 it.
 
