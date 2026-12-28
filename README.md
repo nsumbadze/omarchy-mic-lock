@@ -47,12 +47,16 @@ omarchy plugin remove io.github.nsumbadze.mic-lock
 rm -r ~/.local/state/mic-lock
 ```
 
-## Limitation
+## Limitations
 
 PipeWire does not say who changed a volume, so while an input is locked,
 changes made with Omarchy's own microphone widget (scroll) or the audio panel
 are put back too. Change the level in the Mic Lock popup, by scrolling on its
 bar icon, or with `set` below. The popup says so while locked.
+
+The lock is not a privilege boundary: any process running as your user can
+unlock an input or change its level, by editing `pins.json` or over IPC. It
+guards against apps that adjust the volume, not against hostile ones.
 
 ## Settings
 
