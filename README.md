@@ -77,7 +77,9 @@ omarchy-shell io.github.nsumbadze.mic-lock status     # JSON: device, locked, le
 ```
 
 Each prints `ok`, or why not: `no-device`, `pending` (the level of a virtual
-input is still being read; the lock follows), or `invalid: ...`.
+input is still being read; the lock follows), `not-saved` (the lock is on, but
+`pins.json` could not be written, so it is lost when the shell restarts; you
+also get a notification), or `invalid: ...`.
 
 ## Files
 

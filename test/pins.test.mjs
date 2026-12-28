@@ -3,7 +3,7 @@ import { test } from "node:test"
 import assert from "node:assert/strict"
 import { load } from "./load.mjs"
 
-const P = load("lib/Pins.js", ["parse", "serialize", "pinFor", "lockedLevel", "withPin", "VERSION"])
+const P = load("lib/Pins.js", ["parse", "serialize", "pinFor", "lockedLevel", "withPin", "distinct", "VERSION"])
 
 const usb = "alsa_input.usb-Example_Mic-00.analog-stereo"
 const laptop = "alsa_input.pci-0000_00_00.0.analog-stereo"
@@ -23,6 +23,16 @@ test("serialize: version, sorted devices, newline at the end", () => {
   const data = JSON.parse(text)
   assert.equal(data.version, 1)
   assert.deepEqual(Object.keys(data.devices), ["a", "b"])
+})
+
+test("distinct: a retry differs from the last try and reads back the same", () => {
+  const pins = P.withPin({}, usb, 0.5, true)
+  const text = P.serialize(pins)
+  assert.equal(P.distinct(text, ""), text)
+  const retry = P.distinct(text, text)
+  assert.notEqual(retry, text)
+  assert.deepEqual(P.parse(retry), { ok: true, pins })
+  assert.equal(P.distinct(text, retry), text)
 })
 
 test("parse: empty means no pins", () => {

@@ -11,5 +11,6 @@
   "popup.restored": { "one": "Put back %1 time today", "other": "Put back %1 times today" },
   "popup.brokenFile": "%1 can't be read. It is left alone and nothing is saved until it is fixed or removed.",
   "notify.title": "Mic Lock",
+  "notify.notSaved": "The lock is on, but it could not be saved to %1 and is lost when the shell restarts.",
   "notify.brokenFile": "%1 can't be read. It is left alone and nothing is saved until it is fixed or removed."
 }

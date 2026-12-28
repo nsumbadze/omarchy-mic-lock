@@ -160,6 +160,8 @@ Item {
   function removeViewer() { viewers = Math.max(0, viewers - 1) }
 
   // Pins the level the default input has now. Returns "ok", or why not.
+  // "not-saved": the lock holds until the shell restarts, but pins.json could
+  // not be written.
   function lock() {
     if (!deviceName) return "no-device"
     var level = Level.round(currentLevel())
@@ -168,7 +170,10 @@ Item {
       return "pending"
     }
     lockWhenKnown = false
-    setPin(level, true)
+    if (!setPin(level, true)) {
+      notify(tr.t("notify.notSaved").arg(pinsPath))
+      return "not-saved"
+    }
     return "ok"
   }
 
@@ -204,9 +209,14 @@ Item {
     setLevel(Level.stepped(base, delta, scrollStep), false)
   }
 
+  // Returns whether the pin was saved.
   function setPin(level, isLocked) {
     pins = Pins.withPin(pins, deviceName, level, isLocked)
-    save()
+    return save()
+  }
+
+  function notify(body) {
+    Quickshell.execDetached(["omarchy-notification-send", "-g", "\u{F036C}", tr.t("notify.title"), body])
   }
 
   // ---- pins.json ------------------------------------------------------------
@@ -223,8 +233,10 @@ Item {
   // saved until it parses again. Reported once each time it breaks.
   property bool pinsBroken: false
   property string pinsError: ""
+  // What pins.json holds as far as we know, or "" when that is not our write.
   property string lastWritten: ""
-  property bool dirMade: false
+  // The text last given to pinsFile, written or not.
+  property string lastTried: ""
 
   function readPins(text) {
     // Our own write coming back. After a broken spell the file is read again
@@ -234,7 +246,7 @@ Item {
     if (!parsed.ok) {
       if (!pinsBroken) {
         console.warn("mic-lock: " + pinsPath + " is not readable (" + parsed.error + "); leaving it alone and not saving")
-        Quickshell.execDetached(["omarchy-notification-send", "-g", "\u{F036C}", tr.t("notify.title"), tr.t("notify.brokenFile").arg(pinsPath)])
+        notify(tr.t("notify.brokenFile").arg(pinsPath))
       }
       pinsBroken = true
       pinsError = parsed.error
@@ -242,38 +254,23 @@ Item {
     }
     pinsBroken = false
     pinsError = ""
+    lastWritten = ""
     pins = parsed.pins
   }
 
+  // Returns whether pins.json holds the pins now. FileView makes the directory
+  // and writes the file atomically (a temporary file renamed over it); with
+  // blockWrites, onSaveFailed has run by the time setText returns.
   function save() {
     saveTimer.stop()
-    if (pinsBroken) return
+    if (pinsBroken) return false
     var text = Pins.serialize(pins)
-    if (text === lastWritten) return
-    if (!dirMade) {
-      pendingText = text
-      mkdir.running = true
-      return
-    }
+    if (text === lastWritten) return true
+    text = Pins.distinct(text, lastTried)
+    lastTried = text
     lastWritten = text
     pinsFile.setText(text)
-  }
-
-  property string pendingText: ""
-
-  // Only the first save makes the directory; the file itself is written by
-  // FileView, atomically (a temporary file renamed over it).
-  Process {
-    id: mkdir
-    command: ["mkdir", "-p", "--", root.stateDir]
-    onExited: function(code) {
-      if (code !== 0) {
-        console.warn("mic-lock: could not create " + root.stateDir)
-        return
-      }
-      root.dirMade = true
-      root.save()
-    }
+    return lastWritten === text
   }
 
   // Coalesces wheel notches and slider drags into one write.
@@ -289,15 +286,14 @@ Item {
     path: root.pinsPath
     watchChanges: true
     atomicWrites: true
+    blockWrites: true
     printErrors: false
-    onLoaded: {
-      root.dirMade = true
-      root.readPins(pinsFile.text())
-    }
+    onLoaded: root.readPins(pinsFile.text())
     onLoadFailed: function(error) {
       // No file yet: no pins. It is created with the first one.
       if (error === FileViewError.FileNotFound) {
         root.pinsBroken = false
+        root.lastWritten = ""
         root.pins = ({})
       } else {
         console.warn("mic-lock: could not read " + root.pinsPath + " (" + String(error) + ")")
