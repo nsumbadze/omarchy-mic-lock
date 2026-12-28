@@ -186,6 +186,14 @@ BarWidget {
 
       PlainText {
         width: parent.width
+        visible: root.hasDevice && root.svc.cantHold
+        text: tr.t("popup.cantHold")
+        font.pixelSize: Style.font.caption
+        color: root.bar ? root.bar.urgent : Commons.Color.popups.text
+      }
+
+      PlainText {
+        width: parent.width
         visible: !!root.svc && root.svc.pinsBroken
         text: tr.t("popup.brokenFile").arg(root.svc ? root.svc.pinsPath : "")
         font.pixelSize: Style.font.caption

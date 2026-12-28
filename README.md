@@ -73,7 +73,7 @@ omarchy-shell io.github.nsumbadze.mic-lock lock       # pin the default input at
 omarchy-shell io.github.nsumbadze.mic-lock unlock     # stop putting it back (the level is remembered)
 omarchy-shell io.github.nsumbadze.mic-lock toggle
 omarchy-shell io.github.nsumbadze.mic-lock set 65     # set the level, 0-100; while locked this is the new pin
-omarchy-shell io.github.nsumbadze.mic-lock status     # JSON: device, locked, level, current, restoredToday
+omarchy-shell io.github.nsumbadze.mic-lock status     # JSON: device, locked, level, current, restoredToday, cantHold
 ```
 
 Each prints `ok`, or why not: `no-device`, `invalid-device` (the device name is
@@ -81,6 +81,11 @@ over 512 characters or has control characters, so it can't be pinned), `pending`
 input is still being read; the lock follows), `not-saved` (the lock is on, but
 `pins.json` could not be written, so it is lost when the shell restarts; you
 also get a notification), or `invalid: ...`.
+
+A restore counts in `restoredToday` once the level has stayed right for half a
+second. After five in a row that did not, `cantHold` is true and the popup says
+"Can't hold level"; Mic Lock keeps trying, at most once a second, and both clear
+when the level holds again.
 
 ## Files
 

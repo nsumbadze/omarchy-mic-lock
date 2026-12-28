@@ -4,6 +4,7 @@ import Quickshell.Io
 import Quickshell.Services.Pipewire
 import qs.Commons
 import qs.Commons as Commons
+import "lib/Hold.js" as Hold
 import "lib/Level.js" as Level
 import "lib/Limiter.js" as Limiter
 import "lib/Pins.js" as Pins
@@ -82,7 +83,10 @@ Item {
   }
 
   onVolumeChanged: check()
-  onLockedChanged: check()
+  onLockedChanged: {
+    if (!locked) resetHold()
+    check()
+  }
   onPinnedLevelChanged: check()
   onLevelKnownChanged: {
     if (levelKnown && lockWhenKnown) lock()
@@ -92,12 +96,16 @@ Item {
     lockWhenKnown = false
     restoreTimer.stop()
     limiter = Limiter.create()
+    resetHold()
     check()
   }
 
   // ---- Putting the level back ---------------------------------------------
 
   property var limiter: Limiter.create()
+  property var hold: Hold.create()
+  // The last restores did not hold: the level stays off the pinned one.
+  readonly property bool cantHold: Hold.failing(hold)
   property int restoredCount: 0
   property string restoredDay: ""
 
@@ -115,6 +123,8 @@ Item {
   function check() {
     if (!locked || !levelKnown || !Level.differs(currentLevel(), pinnedLevel, tolerance)) {
       restoreTimer.stop()
+      // Right again without a restore waiting to settle: see if it stays.
+      if (cantHold && !settleTimer.running) settleTimer.start()
       return
     }
     if (restoreTimer.running) return
@@ -128,6 +138,44 @@ Item {
     onTriggered: root.restore()
   }
 
+  // Runs once after each restore.
+  Timer {
+    id: settleTimer
+    interval: Hold.SETTLE_MS
+    repeat: false
+    onTriggered: root.settle()
+  }
+
+  function resetHold() {
+    settleTimer.stop()
+    hold = Hold.create()
+  }
+
+  // Counts the last restore if the level is still right.
+  function settle() {
+    if (!locked || !levelKnown) {
+      resetHold()
+      return
+    }
+    var result = Hold.settled(hold, !Level.differs(currentLevel(), pinnedLevel, tolerance))
+    setHold(result.state)
+    if (result.restored) {
+      var day = today()
+      if (restoredDay !== day) {
+        restoredDay = day
+        restoredCount = 0
+      }
+      restoredCount++
+    }
+    check()
+  }
+
+  function setHold(state) {
+    if (Hold.failing(state) && !cantHold)
+      console.warn("mic-lock: can't hold the level of " + deviceName + "; it stays off after being put back")
+    hold = state
+  }
+
   function restore() {
     if (!locked || !levelKnown || !Level.differs(currentLevel(), pinnedLevel, tolerance)) return
     var now = Date.now()
@@ -137,12 +185,8 @@ Item {
       console.warn("mic-lock: the level of " + deviceName + " keeps changing; putting it back at most once a second")
     else if (result.event === "calm")
       console.info("mic-lock: " + deviceName + " is quiet again")
-    var day = today()
-    if (restoredDay !== day) {
-      restoredDay = day
-      restoredCount = 0
-    }
-    restoredCount++
+    setHold(Hold.restoring(hold))
+    settleTimer.restart()
     applyLevel(pinnedLevel)
   }
 
@@ -327,6 +371,7 @@ Item {
         level: root.pin ? Level.percent(root.pin.level) : null,
         current: root.levelKnown && isFinite(root.currentLevel()) ? Level.percent(root.currentLevel()) : null,
         restoredToday: root.restoredToday(),
+        cantHold: root.cantHold,
         pinsFile: root.pinsPath,
         pinsFileBroken: root.pinsBroken
       })
@@ -335,6 +380,7 @@ Item {
 
   Component.onDestruction: {
     restoreTimer.stop()
+    settleTimer.stop()
     if (saveTimer.running) save()
   }
 }
