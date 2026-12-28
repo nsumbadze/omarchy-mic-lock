@@ -164,6 +164,7 @@ Item {
   // not be written.
   function lock() {
     if (!deviceName) return "no-device"
+    if (!Pins.validName(deviceName)) return "invalid-device"
     var level = Level.round(currentLevel())
     if (!levelKnown || level === null) {
       lockWhenKnown = true

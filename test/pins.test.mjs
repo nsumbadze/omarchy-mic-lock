@@ -3,7 +3,7 @@ import { test } from "node:test"
 import assert from "node:assert/strict"
 import { load } from "./load.mjs"
 
-const P = load("lib/Pins.js", ["parse", "serialize", "pinFor", "lockedLevel", "withPin", "distinct", "VERSION"])
+const P = load("lib/Pins.js", ["parse", "serialize", "pinFor", "lockedLevel", "withPin", "distinct", "validName", "VERSION"])
 
 const usb = "alsa_input.usb-Example_Mic-00.analog-stereo"
 const laptop = "alsa_input.pci-0000_00_00.0.analog-stereo"
@@ -85,6 +85,18 @@ test("pinFor and lockedLevel: devices without a pin are left alone", () => {
   assert.equal(P.lockedLevel(pins, "other"), null)
   assert.equal(P.pinFor(pins, ""), null)
   assert.equal(P.pinFor(null, usb), null)
+})
+
+test("validName: a name withPin rejects is reported as invalid", () => {
+  for (const good of [usb, "x".repeat(512), "Mic é 1"]) {
+    assert.equal(P.validName(good), true)
+    assert.notEqual(P.pinFor(P.withPin({}, good, 0.5, true), good), null)
+  }
+  for (const bad of ["", "x".repeat(513), "bad\nname", "bad\u0000name", "bad\u001fname", "__proto__", "constructor", "prototype", null, undefined]) {
+    const pins = {}
+    assert.equal(P.validName(bad), false, String(bad))
+    assert.equal(P.withPin(pins, bad, 0.5, true), pins)
+  }
 })
 
 test("withPin: a new object, the old one untouched, bad input ignored", () => {

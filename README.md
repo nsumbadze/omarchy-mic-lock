@@ -76,7 +76,8 @@ omarchy-shell io.github.nsumbadze.mic-lock set 65     # set the level, 0-100; wh
 omarchy-shell io.github.nsumbadze.mic-lock status     # JSON: device, locked, level, current, restoredToday
 ```
 
-Each prints `ok`, or why not: `no-device`, `pending` (the level of a virtual
+Each prints `ok`, or why not: `no-device`, `invalid-device` (the device name is
+over 512 characters or has control characters, so it can't be pinned), `pending` (the level of a virtual
 input is still being read; the lock follows), `not-saved` (the lock is on, but
 `pins.json` could not be written, so it is lost when the shell restarts; you
 also get a notification), or `invalid: ...`.
